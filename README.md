@@ -30,6 +30,7 @@ in `bootstrap/applications/`, wave by wave. Requires kubectl and Helm 3. `kubect
 | <http://mlflow.localhost> | Scores and the model registry in RDS, files in `fraud-mlflow` | No login |
 | <http://dbx.localhost> | RDS, DynamoDB, the Iceberg tables on S3, and Kafka, all read-only | The password below |
 | <http://feast.localhost> | The feature registry, empty until `feast apply` has run | No login |
+| <http://architecture.localhost> | The diagrams of the project | No login |
 | <http://airflow.localhost> | DAGs that train the model, and the logs of their tasks | `admin` and the password below |
 | <http://flink.localhost> | The streaming job that counts card payments | No login |
 
@@ -62,6 +63,7 @@ kubectl --kubeconfig ~/.kube/fraud --context fraud -n airflow get secret login \
 | 4 | MLflow | Needs the Gateway and the database secret |
 | 4 | DBX | Needs the Gateway and the secrets of RDS, Kafka and its login |
 | 4 | Feast | Needs the Gateway |
+| 4 | Architecture | Needs the Gateway |
 | 4 | Airflow | Needs the Gateway and the secrets of RDS and its login |
 | 5 | Streaming | Needs the operator, the Kafka secret, and the Gateway |
 

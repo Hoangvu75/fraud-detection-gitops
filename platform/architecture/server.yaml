@@ -1,0 +1,134 @@
+# LikeC4 serves the diagrams from one checkout that is pulled in place: the file watcher
+# follows those files, and would miss a symbolic link that is swapped for a new clone.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: architecture
+  namespace: architecture
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: architecture}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: architecture}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: clone
+          image: &git docker.io/alpine/git:2.56.1@sha256:6b1d697616ee661cada7b2eb3e46202087ccb6aa14cdee2b316b3cf0f2930d06
+          command: [sh, -c]
+          args:
+            - |
+              # A retry shares this volume, and a half-finished directory would make the clone fail
+              rm -rf /source/repo
+              git clone --depth 1 --branch main \
+                https://github.com/Hoangvu75/fraud-detection.git /source/repo
+          env: &gitEnv
+            - {name: HOME, value: /tmp}
+          resources: &gitResources
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext: &gitSecurity
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: &gitMounts
+            - {name: source, mountPath: /source}
+            - {name: tmp, mountPath: /tmp}
+        - name: pull
+          image: *git
+          # Starts after the clone and stays up while LikeC4 runs
+          restartPolicy: Always
+          command: [sh, -c]
+          args:
+            - |
+              pid=
+              # The wait must end on SIGTERM, otherwise the pod stays until the sleep finishes
+              trap '[ -n "$pid" ] && kill "$pid"; exit 0' TERM INT
+              while :; do
+                # The page keeps the last good checkout when the pull fails
+                git -C /source/repo pull --ff-only || echo "git pull failed"
+                sleep 30 &
+                pid=$!
+                wait "$pid" || true
+              done
+          env: *gitEnv
+          resources: *gitResources
+          securityContext: *gitSecurity
+          volumeMounts: *gitMounts
+      containers:
+        - name: likec4
+          image: ghcr.io/likec4/likec4:1.62.0@sha256:5a553c872a06ccbc86b545f282a0571ae087d7bac7ae44514f87377d5d4d5b78
+          args:
+            - start
+            - --title
+            - Phát hiện gian lận
+            - --port
+            - "5173"
+            # Nobody embeds these diagrams, and building that part takes twice the memory
+            - --no-build-webcomponent
+          workingDir: /source/repo/docs/architecture
+          env:
+            - {name: HOME, value: /tmp}
+          ports:
+            - {name: http, containerPort: 5173}
+          startupProbe:
+            # The dev server has no health path; the page answers once it is up
+            httpGet: {path: /, port: http}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /, port: http}
+          livenessProbe:
+            httpGet: {path: /, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            # The page has an edit button, and the diagrams only change through Git
+            - {name: source, mountPath: /source, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+            # Vite writes its cache beside the installed package, which uid 1000 cannot change
+            - {name: vite-cache, mountPath: /usr/local/lib/node_modules/likec4/node_modules/.vite}
+      volumes:
+        - name: source
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: vite-cache
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: architecture
+  namespace: architecture
+spec:
+  selector: {app.kubernetes.io/name: architecture}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: architecture
+  namespace: architecture
+spec:
+  parentRefs:
+    - {name: public, namespace: gateway}
+  hostnames: [architecture.localhost]
+  rules:
+    - backendRefs:
+        - {name: architecture, port: 80}
