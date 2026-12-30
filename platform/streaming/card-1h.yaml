@@ -34,6 +34,7 @@ spec:
     jarURI: local:///opt/flink/usrlib/streaming.jar
     entryClass: fraud.RunSql
     args: ["card_1h.sql", "streaming"]
+    state: suspended # until the new version with the lake is rolled out
     parallelism: 1
     # After a restart it continues from the last checkpoint, instead of reading Kafka from the start
     # and counting everything twice
