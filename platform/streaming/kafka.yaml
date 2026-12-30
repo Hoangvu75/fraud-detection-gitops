@@ -1,0 +1,17 @@
+# The Kafka brokers of the streaming job. Terraform writes them to Secrets Manager as fraud/kafka.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kafka
+  namespace: flink
+spec:
+  secretStoreRef:
+    name: aws
+    kind: ClusterSecretStore
+  target:
+    name: kafka
+  data:
+    - secretKey: brokers
+      remoteRef:
+        key: fraud/kafka
+        property: brokers

@@ -30,11 +30,15 @@ in `bootstrap/applications/`, wave by wave. Requires kubectl and Helm 3. `kubect
 | <http://mlflow.localhost> | Scores and the model registry in RDS, files in `fraud-mlflow` | No login |
 | <http://dbx.localhost> | RDS, DynamoDB, the Iceberg tables on S3, and Kafka, all read-only | The password below |
 | <http://feast.localhost> | The feature registry, empty until `feast apply` has run | No login |
+| <http://airflow.localhost> | DAGs that train the model, and the logs of their tasks | `admin` and the password below |
+| <http://flink.localhost> | The streaming job that counts card payments | No login |
 
 ```sh
 kubectl --kubeconfig ~/.kube/fraud --context fraud -n argocd get secret argocd-initial-admin-secret \
   -o jsonpath='{.data.password}' | base64 -d; echo
 kubectl --kubeconfig ~/.kube/fraud --context fraud -n dbx get secret login \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+kubectl --kubeconfig ~/.kube/fraud --context fraud -n airflow get secret login \
   -o jsonpath='{.data.password}' | base64 -d; echo
 ```
 
@@ -52,11 +56,14 @@ kubectl --kubeconfig ~/.kube/fraud --context fraud -n dbx get secret login \
 |---|---|---|
 | 0 | Gateway API definitions | Traefik and every route need them |
 | 1 | Traefik and Gateway `public` | Routes are healthy only once a Gateway accepts them |
-| 2 | External Secrets, with store `aws` | MLflow and DBX read secrets through it |
+| 2 | External Secrets, with store `aws` | The other components read secrets through it |
+| 2 | Flink Kubernetes Operator | Streaming needs its definitions |
 | 3 | Argo CD | It manages itself, so an upgrade is a commit |
 | 4 | MLflow | Needs the Gateway and the database secret |
 | 4 | DBX | Needs the Gateway and the secrets of RDS, Kafka and its login |
 | 4 | Feast | Needs the Gateway |
+| 4 | Airflow | Needs the Gateway and the secrets of RDS and its login |
+| 5 | Streaming | Needs the operator, the Kafka secret, and the Gateway |
 
 ## Change something
 

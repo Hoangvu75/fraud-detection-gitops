@@ -1,0 +1,7 @@
+apiVersion: v2
+name: flink-operator-platform
+version: 0.0.0
+dependencies:
+  - name: flink-kubernetes-operator
+    version: 1.16.1
+    repository: https://downloads.apache.org/flink/flink-kubernetes-operator-1.16.1/
