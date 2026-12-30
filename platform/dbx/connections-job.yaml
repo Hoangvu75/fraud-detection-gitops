@@ -37,9 +37,13 @@ spec:
               }
               # On standard input, so that the password is not among the arguments of a process
               printf '{"password":"%s"}' "$DBX_PASSWORD" | call auth/login --data-binary @-
-              # The drivers are not in the image. Installing them again is safe
-              call agents/install --data '{"dbType":"kafka","operationId":"kafka"}'
-              call agents/install --data '{"dbType":"duckdb-2","operationId":"duckdb-2"}'
+              # The drivers are not in the image. DBX refuses to install one again while somebody uses it
+              install() {
+                call agents/installed-local | grep -q "\"db_type\":\"$1\"[^}]*\"installed\":true" ||
+                  call agents/install --data "{\"dbType\":\"$1\",\"operationId\":\"$1\"}"
+              }
+              install kafka
+              install duckdb-2
               # Replaces connections with the same id and leaves the others alone
               call connection/save --data-binary @/connections/connections.json
           env:
