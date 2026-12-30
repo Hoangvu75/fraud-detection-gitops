@@ -1,22 +1,4 @@
-# A copy of features/feature_store.yaml in fraud-detection; the page only reads the registry.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: feature-store
-  namespace: feast
-data:
-  feature_store.yaml: |
-    project: fraud
-    provider: aws
-    registry: s3://fraud-feast/registry.db
-    online_store:
-      type: dynamodb
-      region: us-east-1
-    offline_store:
-      type: duckdb
-    entity_key_serialization_version: 3
----
-# The feature registry. It has no login, and it is empty until feast apply has run.
+# The feature registry. It has no login.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -38,11 +20,9 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: feast
-          image: quay.io/feastdev/feature-server:0.69.0@sha256:5e8df23c30c22124945e4a2b8aecd9deba2114ee88f692b21975a25b493cfd21
+          image: ghcr.io/hoangvu75/fraud-detection-features:4cd481c051b9d46719206ec62d92eededd4314ad@sha256:b98ed899da58b3ab822864370c2418b13c7b4d4f6ef5d82ab4d3a000aac3af7e
           command:
             - feast
-            - --chdir
-            - /repo
             - ui
             - --host
             - 0.0.0.0
@@ -52,6 +32,8 @@ spec:
             - {name: HOME, value: /tmp}
             - {name: FEAST_USAGE, value: "False"}
             - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+            # The Iceberg library does not read the address above
+            - {name: PYICEBERG_CATALOG__FRAUD__S3__ENDPOINT, value: "http://floci:4566"}
             - {name: AWS_ACCESS_KEY_ID, value: test}
             - {name: AWS_SECRET_ACCESS_KEY, value: test}
             - {name: AWS_REGION, value: us-east-1}
@@ -77,11 +59,8 @@ spec:
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           volumeMounts:
-            - {name: feature-store, mountPath: /repo, readOnly: true}
             - {name: tmp, mountPath: /tmp}
       volumes:
-        - name: feature-store
-          configMap: {name: feature-store}
         - name: tmp
           emptyDir: {}
 ---

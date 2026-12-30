@@ -4,7 +4,7 @@ metadata:
   name: feast
   namespace: argocd
   annotations:
-    # Needs the Gateway; the page stays empty until the feature registry exists
+    # Needs the Gateway and the Kafka secret
     argocd.argoproj.io/sync-wave: "4"
 spec:
   project: default

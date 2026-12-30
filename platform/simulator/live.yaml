@@ -1,0 +1,60 @@
+# Sends each simulated payment and complaint to Kafka at the moment it happens.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simulator
+  namespace: simulator
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # two at once would send every payment twice
+  selector:
+    matchLabels: {app.kubernetes.io/name: simulator}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: simulator}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: simulator
+          image: ghcr.io/hoangvu75/fraud-detection-simulator:4cd481c051b9d46719206ec62d92eededd4314ad@sha256:a845031a6aafdd4d3ee4405681a0d1f8dfdac8b654f0d81bfbab253a94a7425e
+          env:
+            - name: KAFKA
+              valueFrom:
+                secretKeyRef: {name: kafka, key: brokers}
+            - {name: LIVE_FROM, value: "2026-12-29T23:00:00+07:00"}
+          resources:
+            requests: {cpu: 20m, memory: 300Mi}
+            limits: {memory: 700Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# The Kafka brokers of the simulator. Terraform writes them to Secrets Manager as fraud/kafka.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kafka
+  namespace: simulator
+spec:
+  secretStoreRef:
+    name: aws
+    kind: ClusterSecretStore
+  target:
+    name: kafka
+  data:
+    - secretKey: brokers
+      remoteRef:
+        key: fraud/kafka
+        property: brokers
