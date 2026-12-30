@@ -1,0 +1,75 @@
+# Reads the counts from Kafka and writes the newest of each card to DynamoDB.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: push
+  namespace: feast
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: push}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: push}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: apply
+          image: &image ghcr.io/hoangvu75/fraud-detection-features:4cd481c051b9d46719206ec62d92eededd4314ad@sha256:b98ed899da58b3ab822864370c2418b13c7b4d4f6ef5d82ab4d3a000aac3af7e
+          # Push cannot write a feature that is not registered yet
+          command: [feast, apply]
+          env: &env
+            - {name: HOME, value: /tmp}
+            - {name: FEAST_USAGE, value: "False"}
+            - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+            # The Iceberg library does not read the address above
+            - {name: PYICEBERG_CATALOG__FRAUD__S3__ENDPOINT, value: "http://floci:4566"}
+            - {name: AWS_ACCESS_KEY_ID, value: test}
+            - {name: AWS_SECRET_ACCESS_KEY, value: test}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_DEFAULT_REGION, value: us-east-1}
+            - name: KAFKA
+              valueFrom:
+                secretKeyRef: {name: kafka, key: brokers}
+          resources: &resources
+            requests: {cpu: 30m, memory: 300Mi}
+            limits: {memory: 700Mi}
+          securityContext: &securityContext
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: &volumeMounts
+            - {name: tmp, mountPath: /tmp}
+      containers:
+        - name: push
+          image: *image
+          env: *env
+          resources: *resources
+          securityContext: *securityContext
+          volumeMounts: *volumeMounts
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+# The Kafka brokers of the push. Terraform writes them to Secrets Manager as fraud/kafka.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kafka
+  namespace: feast
+spec:
+  secretStoreRef:
+    name: aws
+    kind: ClusterSecretStore
+  target:
+    name: kafka
+  data:
+    - secretKey: brokers
+      remoteRef:
+        key: fraud/kafka
+        property: brokers

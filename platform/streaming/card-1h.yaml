@@ -1,11 +1,12 @@
-# Counts card payments in one-hour windows. Checkpoints and savepoints go to the bucket fraud-flink.
+# Counts card payments in one-hour windows for Kafka, and stores payments, complaints and counts in the
+# Iceberg lake. Checkpoints and savepoints go to the bucket fraud-flink.
 apiVersion: flink.apache.org/v1beta1
 kind: FlinkDeployment
 metadata:
   name: card-1h
   namespace: flink
 spec:
-  image: ghcr.io/hoangvu75/fraud-detection-streaming:1101e1f7cfaeca2b54489d1f6afe78e4088eaea0@sha256:472df62cc37baa40460eb4f80a3e41b16e96919b3ca86802d8c0587122282fdf
+  image: ghcr.io/hoangvu75/fraud-detection-streaming:4cd481c051b9d46719206ec62d92eededd4314ad@sha256:63c64e99b7f75a4eae57be91e2bf236c4ec5a49ad725037713496e2b4bc677ee
   flinkVersion: v2_2
   serviceAccount: flink
   flinkConfiguration:
@@ -28,13 +29,12 @@ spec:
       cpu: 0.1
   taskManager:
     resource:
-      memory: 1280m
+      memory: 1536m
       cpu: 0.1
   job:
     jarURI: local:///opt/flink/usrlib/streaming.jar
     entryClass: fraud.RunSql
-    args: ["card_1h.sql", "streaming"]
-    state: suspended # until the new version with the lake is rolled out
+    args: ["streaming", "lake.sql", "live_in.sql", "card_1h.sql", "live_out.sql"]
     parallelism: 1
     # After a restart it continues from the last checkpoint, instead of reading Kafka from the start
     # and counting everything twice
@@ -53,6 +53,11 @@ spec:
             - name: KAFKA
               valueFrom:
                 secretKeyRef: {name: kafka, key: brokers}
+            - {name: WAREHOUSE, value: "s3://fraud-lake/warehouse"}
+            - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+            # 30 December 2026, 00:00 in Vietnam. The lake got everything before it at once, from
+            # history.py and the batch job
+            - {name: LAKE_FROM, value: "1798563600000"}
             - {name: AWS_ACCESS_KEY_ID, value: test}
             - {name: AWS_SECRET_ACCESS_KEY, value: test}
             - {name: AWS_REGION, value: us-east-1}
