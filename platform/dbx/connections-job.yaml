@@ -1,0 +1,60 @@
+# DBX keeps connections only through its API, so this job installs the missing drivers and saves them.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: connections
+  namespace: dbx
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # A finished job would otherwise block the next sync from creating it again
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: connections}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: connections
+          image: curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          command: [sh, -c]
+          args:
+            - |
+              set -eu
+              call() {
+                path=$1
+                shift
+                curl --fail-with-body --silent --show-error --max-time 120 --retry 5 --retry-connrefused \
+                  --header 'Content-Type: application/json' --cookie /tmp/cookie --cookie-jar /tmp/cookie \
+                  "$@" "http://dbx/api/$path"
+              }
+              # On standard input, so that the password is not among the arguments of a process
+              printf '{"password":"%s"}' "$DBX_PASSWORD" | call auth/login --data-binary @-
+              # The drivers are not in the image. Installing them again is safe
+              call agents/install --data '{"dbType":"kafka","operationId":"kafka"}'
+              call agents/install --data '{"dbType":"duckdb-2","operationId":"duckdb-2"}'
+              # Replaces connections with the same id and leaves the others alone
+              call connection/save --data-binary @/connections/connections.json
+          env:
+            - name: DBX_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: login, key: password}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            - {name: connections, mountPath: /connections, readOnly: true}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: connections
+          secret: {secretName: connections}
