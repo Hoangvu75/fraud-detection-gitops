@@ -71,11 +71,16 @@ spec:
             - Phát hiện gian lận
             - --port
             - "5173"
+            # Without this it only listens to its own pod, because it recognises Docker but not containerd
+            - --listen
+            - 0.0.0.0
             # Nobody embeds these diagrams, and building that part takes twice the memory
             - --no-build-webcomponent
           workingDir: /source/repo/docs/architecture
           env:
             - {name: HOME, value: /tmp}
+            # It would try to open a browser
+            - {name: BROWSER, value: none}
           ports:
             - {name: http, containerPort: 5173}
           startupProbe:
