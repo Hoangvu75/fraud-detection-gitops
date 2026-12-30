@@ -1,0 +1,81 @@
+airflow:
+  defaultAirflowTag: "3.4.1-python3.12"
+  airflowVersion: "3.4.1"
+  # Tasks only start work elsewhere, so a pod for each task would be waste
+  executor: LocalExecutor
+  env:
+    # Pods reach the emulator at this name, with its public test keys
+    - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+    - {name: AWS_ACCESS_KEY_ID, value: test}
+    - {name: AWS_SECRET_ACCESS_KEY, value: test}
+    - {name: AWS_REGION, value: us-east-1}
+    - {name: AWS_DEFAULT_REGION, value: us-east-1}
+    - {name: AIRFLOW_VAR_TRAINING_IMAGE, value: "fraud-training:trial"}
+  data:
+    metadataSecretName: database
+    # LocalExecutor has no broker, but the chart still writes this secret unless a name is set
+    brokerUrlSecretName: broker-url
+  fernetKeySecretName: fernet-key
+  apiSecretKeySecretName: api-secret-key
+  jwtSecretName: jwt-secret
+  config:
+    core:
+      default_timezone: Asia/Ho_Chi_Minh
+    api:
+      base_url: http://airflow.localhost
+    logging:
+      remote_logging: "True"
+      remote_base_log_folder: s3://fraud-airflow/logs
+      remote_log_conn_id: aws_default
+  createUserJob:
+    # Argo CD renders the chart and does not run Helm hooks in order
+    useHelmHooks: false
+    jobAnnotations:
+      argocd.argoproj.io/hook: Sync
+      argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    # A finished job with a TTL would disappear, and the next sync would create the user again
+    ttlSecondsAfterFinished: null
+    args:
+      - bash
+      - -c
+      - exec airflow users create -r Admin -u admin -e admin@example.com -f admin -l user -p "$PASSWORD"
+    env:
+      - name: PASSWORD
+        valueFrom:
+          secretKeyRef: {name: login, key: password}
+  migrateDatabaseJob:
+    useHelmHooks: false
+    jobAnnotations:
+      argocd.argoproj.io/hook: Sync
+      argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    ttlSecondsAfterFinished: null
+  apiServer:
+    resources:
+      requests: {cpu: 50m, memory: 256Mi}
+      limits: {memory: 1500Mi}
+    startupProbe:
+      # The default gives up after one minute
+      failureThreshold: 18
+  scheduler:
+    resources:
+      requests: {cpu: 50m, memory: 256Mi}
+      limits: {memory: 1500Mi}
+    startupProbe:
+      failureThreshold: 18
+  dagProcessor:
+    # Airflow fetches the repository itself, and remembers the commit that each run used
+    dagBundleConfigList:
+      - name: fraud-detection
+        classpath: airflow.providers.git.bundles.git.GitDagBundle
+        kwargs: {repo_url: "https://github.com/Hoangvu75/fraud-detection.git", tracking_ref: main, subdir: dags, refresh_interval: 30}
+    resources:
+      requests: {cpu: 50m, memory: 256Mi}
+      limits: {memory: 800Mi}
+  triggerer:
+    enabled: false
+  statsd:
+    enabled: false
+  redis:
+    enabled: false
+  postgresql:
+    enabled: false

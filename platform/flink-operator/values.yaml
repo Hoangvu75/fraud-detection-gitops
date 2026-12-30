@@ -1,0 +1,10 @@
+flink-kubernetes-operator:
+  # Only the jobs of this project, which live in the same namespace as the operator
+  watchNamespaces: [flink]
+  webhook:
+    # The webhook needs a certificate, and this cluster has no cert-manager
+    create: false
+  operatorPod:
+    resources:
+      requests: {cpu: 50m, memory: 256Mi}
+      limits: {memory: 600Mi}

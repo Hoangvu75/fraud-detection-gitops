@@ -9,6 +9,8 @@ export HELM_REPOSITORY_CONFIG
 trap 'rm -f "$HELM_REPOSITORY_CONFIG"' EXIT
 helm repo add traefik https://traefik.github.io/charts >&2
 helm repo add external-secrets https://charts.external-secrets.io >&2
+helm repo add airflow https://airflow.apache.org >&2
+helm repo add flink-operator https://downloads.apache.org/flink/flink-kubernetes-operator-1.16.1/ >&2
 
 for directory in bootstrap/applications platform/*/; do
   directory=${directory%/}

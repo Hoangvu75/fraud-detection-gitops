@@ -56,10 +56,8 @@ else
 fi
 
 step "Applications"
-# MLflow comes last, so once it exists all the others do too
-until kubectl get application mlflow --namespace argocd >/dev/null 2>&1; do sleep 4; done
+# Streaming comes last, so once it exists all the others do too
+until kubectl get application streaming --namespace argocd >/dev/null 2>&1; do sleep 4; done
 kubectl wait applications --all --namespace argocd --for jsonpath='{.status.health.status}'=Healthy --timeout 10m
 
-echo "Open http://argocd.localhost and http://mlflow.localhost"
-echo "The first admin password:"
-echo "kubectl --kubeconfig ~/.kube/fraud --context fraud -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo"
+echo "Pages and passwords: README.md"
