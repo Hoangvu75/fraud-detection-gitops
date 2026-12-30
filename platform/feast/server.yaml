@@ -1,0 +1,109 @@
+# A copy of features/feature_store.yaml in fraud-detection; the page only reads the registry.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: feature-store
+  namespace: feast
+data:
+  feature_store.yaml: |
+    project: fraud
+    provider: aws
+    registry: s3://fraud-feast/registry.db
+    online_store:
+      type: dynamodb
+      region: us-east-1
+    offline_store:
+      type: duckdb
+    entity_key_serialization_version: 3
+---
+# The feature registry. It has no login, and it is empty until feast apply has run.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: feast
+  namespace: feast
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: feast}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: feast}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: feast
+          image: quay.io/feastdev/feature-server:0.69.0@sha256:5e8df23c30c22124945e4a2b8aecd9deba2114ee88f692b21975a25b493cfd21
+          command:
+            - feast
+            - --chdir
+            - /repo
+            - ui
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8888"
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: FEAST_USAGE, value: "False"}
+            - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+            - {name: AWS_ACCESS_KEY_ID, value: test}
+            - {name: AWS_SECRET_ACCESS_KEY, value: test}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_DEFAULT_REGION, value: us-east-1}
+          ports:
+            - {name: http, containerPort: 8888}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 3
+            # The process takes about 10 seconds to start
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 600Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: feature-store, mountPath: /repo, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: feature-store
+          configMap: {name: feature-store}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: feast
+  namespace: feast
+spec:
+  selector: {app.kubernetes.io/name: feast}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: feast
+  namespace: feast
+spec:
+  parentRefs:
+    - {name: public, namespace: gateway}
+  hostnames: [feast.localhost]
+  rules:
+    - backendRefs:
+        - {name: feast, port: 80}

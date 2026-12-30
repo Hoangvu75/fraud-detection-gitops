@@ -24,15 +24,19 @@ in `bootstrap/applications/`, wave by wave. Requires kubectl and Helm 3. `kubect
 
 ## Pages
 
-Open <http://argocd.localhost> and log in as `admin` with this password:
+| Page | What it shows | How to log in |
+|---|---|---|
+| <http://argocd.localhost> | Sync of this repository | `admin` and the password below |
+| <http://mlflow.localhost> | Scores and the model registry in RDS, files in `fraud-mlflow` | No login |
+| <http://dbx.localhost> | RDS, DynamoDB, the Iceberg tables on S3, and Kafka, all read-only | The password below |
+| <http://feast.localhost> | The feature registry, empty until `feast apply` has run | No login |
 
 ```sh
 kubectl --kubeconfig ~/.kube/fraud --context fraud -n argocd get secret argocd-initial-admin-secret \
   -o jsonpath='{.data.password}' | base64 -d; echo
+kubectl --kubeconfig ~/.kube/fraud --context fraud -n dbx get secret login \
+  -o jsonpath='{.data.password}' | base64 -d; echo
 ```
-
-Open <http://mlflow.localhost>. Scores and the model registry are in RDS, files in the bucket
-`fraud-mlflow`. The database is not in this repository: Terraform creates it.
 
 ## Layout
 
@@ -48,9 +52,11 @@ Open <http://mlflow.localhost>. Scores and the model registry are in RDS, files 
 |---|---|---|
 | 0 | Gateway API definitions | Traefik and every route need them |
 | 1 | Traefik and Gateway `public` | Routes are healthy only once a Gateway accepts them |
-| 2 | External Secrets, with store `aws` | MLflow reads its database address through it |
+| 2 | External Secrets, with store `aws` | MLflow and DBX read secrets through it |
 | 3 | Argo CD | It manages itself, so an upgrade is a commit |
 | 4 | MLflow | Needs the Gateway and the database secret |
+| 4 | DBX | Needs the Gateway and the secrets of RDS, Kafka and its login |
+| 4 | Feast | Needs the Gateway |
 
 ## Change something
 
