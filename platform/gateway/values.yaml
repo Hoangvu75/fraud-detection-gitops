@@ -1,0 +1,38 @@
+traefik:
+  deployment:
+    replicas: 1
+  providers:
+    kubernetesCRD:
+      enabled: false # only Gateway API routes are used
+    kubernetesIngress:
+      enabled: false
+    kubernetesGateway:
+      enabled: true
+  ingressClass:
+    enabled: false # Ingress is off
+  gateway:
+    enabled: false # the Gateway is named public, in the namespace gateway
+  api:
+    dashboard: false
+  global:
+    sendAnonymousUsage: false
+  ports:
+    web:
+      # Traefik attaches a Gateway listener to the entrypoint with the same port
+      port: 80
+      exposedPort: 80
+      nodePort: 30080 # a container outside forwards port 80 of the computer here
+    websecure:
+      enabled: false # only HTTP on port 80 is published
+  service:
+    spec:
+      type: NodePort
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+      add: [NET_BIND_SERVICE] # a non-root process cannot listen on port 80 without it
+    readOnlyRootFilesystem: true
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 128Mi}

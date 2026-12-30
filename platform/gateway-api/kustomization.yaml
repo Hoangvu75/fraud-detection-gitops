@@ -1,0 +1,3 @@
+# The version that Traefik chart 43.4 supports. Upgrade the two together.
+resources:
+  - https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml

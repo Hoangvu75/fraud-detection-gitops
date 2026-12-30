@@ -1,0 +1,6 @@
+external-secrets:
+  extraEnv:
+    # Pods reach the emulator at this name, with its public test keys
+    - {name: AWS_SECRETSMANAGER_ENDPOINT, value: "http://floci:4566"}
+    - {name: AWS_ACCESS_KEY_ID, value: test}
+    - {name: AWS_SECRET_ACCESS_KEY, value: test}
