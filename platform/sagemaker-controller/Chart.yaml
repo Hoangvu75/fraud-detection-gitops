@@ -1,0 +1,7 @@
+apiVersion: v2
+name: sagemaker-controller-platform
+version: 0.0.0
+dependencies:
+  - name: sagemaker-chart
+    version: 1.15.1
+    repository: oci://public.ecr.aws/aws-controllers-k8s

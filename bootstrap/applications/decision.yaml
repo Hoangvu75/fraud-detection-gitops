@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: decision
+  namespace: argocd
+  annotations:
+    # Needs the Gateway, the SageMaker controller, and the feature store
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Hoangvu75/fraud-detection-gitops
+    targetRevision: main
+    path: platform/decision
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: decision
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    # About half an hour, because one Application may need definitions that another one brings
+    retry: {limit: 12, refresh: true, backoff: {duration: 10s, factor: 2, maxDuration: 3m}}
+    # The old endpoint stays until the new pods answer
+    syncOptions: [ServerSideApply=true, CreateNamespace=true, PruneLast=true]

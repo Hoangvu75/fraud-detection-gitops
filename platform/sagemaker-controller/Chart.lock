@@ -1,0 +1,6 @@
+dependencies:
+- name: sagemaker-chart
+  repository: oci://public.ecr.aws/aws-controllers-k8s
+  version: 1.15.1
+digest: sha256:e63dd81be56d0f20608cf0a494851a9b41a4331fccba7b8f089352aad2f3b7ad
+generated: "2026-12-31T23:58:30.377641047+07:00"

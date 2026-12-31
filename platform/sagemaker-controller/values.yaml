@@ -1,0 +1,19 @@
+sagemaker-chart:
+  aws:
+    region: us-east-1
+    # Pods reach the emulator at this name
+    endpoint_url: http://floci:4566
+    identity_endpoint_url: http://floci:4566
+    # The controller refuses an HTTP endpoint unless this is set
+    allow_unsafe_aws_endpoint_urls: true
+  deployment:
+    extraEnvVars:
+      # The emulator accepts these public test keys
+      - {name: AWS_ACCESS_KEY_ID, value: test}
+      - {name: AWS_SECRET_ACCESS_KEY, value: test}
+  reconcile:
+    # Only the kinds that serve the decision model
+    resources:
+      - Model
+      - EndpointConfig
+      - Endpoint

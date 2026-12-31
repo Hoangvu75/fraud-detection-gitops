@@ -14,6 +14,29 @@ argo-cd:
           hs.message = obj.status.health.message or ""
         end
         return hs
+      # Lets Argo CD wait until a SageMaker endpoint is in service
+      resource.customizations.health.sagemaker.services.k8s.aws_Endpoint: |
+        hs = {status = "Progressing", message = ""}
+        if obj.status ~= nil and obj.status.conditions ~= nil then
+          for _, condition in ipairs(obj.status.conditions) do
+            if condition.type == "ACK.Terminal" and condition.status == "True" then
+              hs.status = "Degraded"
+              hs.message = condition.message or ""
+              return hs
+            end
+          end
+          for _, condition in ipairs(obj.status.conditions) do
+            if condition.type == "Ready" and condition.status == "True" then
+              hs.status = "Healthy"
+              hs.message = condition.message or ""
+              return hs
+            end
+            if condition.message ~= nil and condition.message ~= "" then
+              hs.message = condition.message
+            end
+          end
+        end
+        return hs
   server:
     httproute:
       enabled: true
