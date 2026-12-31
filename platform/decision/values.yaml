@@ -1,0 +1,16 @@
+# Another model is one pull request that changes this block. The two limits were
+# chosen for this version only, so change them together with it.
+model:
+  version: 1 # http://mlflow.localhost/#/models/fraud/versions/1
+  file: s3://fraud-mlflow/1/3695f5f1cc2a4dd3af633fc6cd4d34e0/artifacts/model.tar.gz
+  askAbove: 0.0198
+  blockAbove: 0.2771
+
+# Answers when the model or the store does not. It never blocks.
+rule:
+  askAboveAmount: 2000000
+  askFromPayments: 4 # in one hour, with this one
+
+images:
+  api: ghcr.io/hoangvu75/fraud-detection-api:ecc4fc44e46ee12b5c6d03d00d92e58d9deccfec@sha256:d2dea4cb0bb0eef54dc3c09537e73edd3b65820d577c1539a5530a9313748afd
+  serving: ghcr.io/hoangvu75/fraud-detection-training:ecc4fc44e46ee12b5c6d03d00d92e58d9deccfec@sha256:542e353d63ed5824a16ec1b14bf8501eed07e8fd5690414475f675a326c23c3f

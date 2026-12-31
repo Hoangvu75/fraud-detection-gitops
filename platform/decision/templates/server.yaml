@@ -1,0 +1,92 @@
+# Answers pass, ask or block for one card swipe. The page has no login.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: decision
+  namespace: decision
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      # The old pods keep answering until the new ones are ready
+      maxUnavailable: 0
+  selector:
+    matchLabels: {app.kubernetes.io/name: decision}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: decision}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: decision
+          image: {{ .Values.images.api | quote }}
+          env:
+            - {name: MODEL_ENDPOINT, value: {{ printf "fraud-%v" .Values.model.version | quote }}}
+            - {name: MODEL_VERSION, value: {{ .Values.model.version | quote }}}
+            - {name: ASK_ABOVE, value: {{ .Values.model.askAbove | quote }}}
+            - {name: BLOCK_ABOVE, value: {{ .Values.model.blockAbove | quote }}}
+            # Helm prints a large integer as 2e+06 unless it is formatted
+            - {name: RULE_AMOUNT, value: {{ printf "%.0f" (.Values.rule.askAboveAmount | float64) | quote }}}
+            - {name: RULE_PAYMENTS, value: {{ .Values.rule.askFromPayments | quote }}}
+            - {name: HOME, value: /tmp}
+            - {name: FEAST_USAGE, value: "False"}
+            - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+            # The Iceberg library does not read the address above
+            - {name: PYICEBERG_CATALOG__FRAUD__S3__ENDPOINT, value: "http://floci:4566"}
+            - {name: AWS_ACCESS_KEY_ID, value: test}
+            - {name: AWS_SECRET_ACCESS_KEY, value: test}
+            - {name: AWS_REGION, value: us-east-1}
+            - {name: AWS_DEFAULT_REGION, value: us-east-1}
+          ports:
+            - {name: http, containerPort: 8000}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 3
+            # The process warms the store and the endpoint, and may take up to a minute
+            failureThreshold: 20
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 350Mi}
+            limits: {memory: 700Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: decision
+  namespace: decision
+spec:
+  selector: {app.kubernetes.io/name: decision}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: decision
+  namespace: decision
+spec:
+  parentRefs:
+    - {name: public, namespace: gateway}
+  hostnames: [decision.localhost]
+  rules:
+    - backendRefs:
+        - {name: decision, port: 80}

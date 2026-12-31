@@ -1,0 +1,40 @@
+{{- $name := printf "fraud-%v" .Values.model.version }}
+# Floci leaves these fields empty, and the controller waits for them forever
+apiVersion: sagemaker.services.k8s.aws/v1alpha1
+kind: Model
+metadata:
+  name: {{ $name }}
+  namespace: decision
+spec:
+  modelName: {{ $name }}
+  executionRoleARN: arn:aws:iam::000000000000:role/fraud-training
+  enableNetworkIsolation: false
+  primaryContainer:
+    image: {{ .Values.images.serving | quote }}
+    modelDataURL: {{ .Values.model.file | quote }}
+    mode: SingleModel
+---
+apiVersion: sagemaker.services.k8s.aws/v1alpha1
+kind: EndpointConfig
+metadata:
+  name: {{ $name }}
+  namespace: decision
+spec:
+  endpointConfigName: {{ $name }}
+  enableNetworkIsolation: false
+  productionVariants:
+    - variantName: model
+      modelName: {{ $name }}
+      instanceType: ml.t2.medium
+      initialInstanceCount: 1
+      initialVariantWeight: 1
+      enableSSMAccess: false
+---
+apiVersion: sagemaker.services.k8s.aws/v1alpha1
+kind: Endpoint
+metadata:
+  name: {{ $name }}
+  namespace: decision
+spec:
+  endpointName: {{ $name }}
+  endpointConfigName: {{ $name }}

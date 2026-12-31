@@ -33,6 +33,7 @@ in `bootstrap/applications/`, wave by wave. Requires kubectl and Helm 3. `kubect
 | <http://architecture.localhost> | The diagrams of the project | No login |
 | <http://airflow.localhost> | DAGs that train the model, and the logs of their tasks | `admin` and the password below |
 | <http://flink.localhost> | The streaming job that counts card payments and writes them to the lake | No login |
+| <http://decision.localhost> | Swipe a card by hand and see how the answer is made | No login |
 
 ```sh
 kubectl --kubeconfig ~/.kube/fraud --context fraud -n argocd get secret argocd-initial-admin-secret \
@@ -59,6 +60,7 @@ kubectl --kubeconfig ~/.kube/fraud --context fraud -n airflow get secret login \
 | 1 | Traefik and Gateway `public` | Routes are healthy only once a Gateway accepts them |
 | 2 | External Secrets, with store `aws` | The other components read secrets through it |
 | 2 | Flink Kubernetes Operator | Streaming needs its definitions |
+| 2 | SageMaker controller | Decision needs its definitions |
 | 3 | Argo CD | It manages itself, so an upgrade is a commit |
 | 4 | MLflow | Needs the Gateway and the database secret |
 | 4 | DBX | Needs the Gateway and the secrets of RDS, Kafka and its login |
@@ -67,6 +69,11 @@ kubectl --kubeconfig ~/.kube/fraud --context fraud -n airflow get secret login \
 | 4 | Airflow | Needs the Gateway and the secrets of RDS and its login |
 | 5 | Streaming | Needs the operator, the Kafka secret, and the Gateway |
 | 5 | Simulator | Needs the Kafka secret |
+| 5 | Decision | Needs the Gateway, the SageMaker controller, and the feature store |
+
+## Choose another model
+
+Edit `model` in `platform/decision/values.yaml`, then merge. Argo CD makes the new endpoint and moves the API to it.
 
 ## Change something
 
