@@ -11,7 +11,7 @@ airflow:
     - {name: AWS_REGION, value: us-east-1}
     - {name: AWS_DEFAULT_REGION, value: us-east-1}
     # The images of the pods that the DAGs start, and of the training job
-    - {name: AIRFLOW_VAR_TRAINING_IMAGE, value: "ghcr.io/hoangvu75/fraud-detection-training:ade030e3754031194b93a7f7070aea8aeb7c0bfa@sha256:92d10a7fd75696dfec6bf0df1a73199ad2da894de416ce2e1b73f809c6832e03"}
+    - {name: AIRFLOW_VAR_TRAINING_IMAGE, value: "ghcr.io/hoangvu75/fraud-detection-training:4a542b73d5ca42e1ca3c13c4b1e2d7bb7e69832f@sha256:0718e584288789523ecc8d61192a5f3e74f220efa0b476f8352f07895d9f0497"}
     - {name: AIRFLOW_VAR_STREAMING_IMAGE, value: "ghcr.io/hoangvu75/fraud-detection-streaming:cf5366a683a1e992e8041d1e48edf79e31601833@sha256:423b180908f434c0f268183782ec2730a1ebc95e686d7e9c01d82b71f615ca04"}
   data:
     metadataSecretName: database
