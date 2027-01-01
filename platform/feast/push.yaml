@@ -20,7 +20,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       initContainers:
         - name: apply
-          image: &image ghcr.io/hoangvu75/fraud-detection-features:4cd481c051b9d46719206ec62d92eededd4314ad@sha256:b98ed899da58b3ab822864370c2418b13c7b4d4f6ef5d82ab4d3a000aac3af7e
+          image: &image ghcr.io/hoangvu75/fraud-detection-features:f21ec276502252a1bf642cc619d46c32913004d4@sha256:fc5dec1bbcbc66952eb2d13d83cbec496872fe11cb732f968a391efc6dc7d9e0
           # Push cannot write a feature that is not registered yet
           command: [feast, apply]
           env: &env

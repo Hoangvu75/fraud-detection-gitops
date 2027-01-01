@@ -30,7 +30,7 @@ spec:
             - name: KAFKA
               valueFrom:
                 secretKeyRef: {name: kafka, key: brokers}
-            - {name: MODEL_ENDPOINT, value: {{ printf "fraud-%v" .Values.model.version | quote }}}
+            - {name: MODEL_ENDPOINT, value: {{ include "endpoint" . | quote }}}
             - {name: MODEL_VERSION, value: {{ .Values.model.version | quote }}}
             - {name: ASK_ABOVE, value: {{ .Values.model.askAbove | quote }}}
             - {name: BLOCK_ABOVE, value: {{ .Values.model.blockAbove | quote }}}
