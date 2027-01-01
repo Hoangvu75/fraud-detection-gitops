@@ -16,5 +16,3 @@ data:
   MLFLOW_TRACKING_URI: "http://mlflow.mlflow.svc"
   FEAST_USAGE: "False"
   HOME: /tmp
-  # MLflow looks for a git program that the image does not have
-  GIT_PYTHON_REFRESH: quiet

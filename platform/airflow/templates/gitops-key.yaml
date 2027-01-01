@@ -1,0 +1,23 @@
+# Only the propose step mounts this secret because it alone pushes to the repository.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: gitops-key
+  namespace: airflow
+  annotations:
+    argocd.argoproj.io/ignore-healthcheck: "true"
+spec:
+  secretStoreRef:
+    name: aws
+    kind: ClusterSecretStore
+  target:
+    name: gitops-key
+  data:
+    - secretKey: id_ed25519
+      remoteRef:
+        key: fraud/gitops-key
+        property: id_ed25519
+    - secretKey: known_hosts
+      remoteRef:
+        key: fraud/gitops-key
+        property: known_hosts

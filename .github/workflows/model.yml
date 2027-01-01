@@ -1,0 +1,39 @@
+name: Model proposal
+
+on:
+  push:
+    branches: [model/next]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: model-proposal
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    if: github.event.deleted == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          message=$(jq -er '.head_commit.message' "$GITHUB_EVENT_PATH")
+          title=${message%%$'\n'*}
+          body="$RUNNER_TEMP/body.md"
+          printf '%s\n' "$message" | tail -n +2 > "$body"
+
+          number=$(gh pr list --state open --base main --head model/next \
+            --json number,isCrossRepository --jq '.[] | select(.isCrossRepository == false) | .number')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file "$body"
+          else
+            gh pr create --base main --head model/next --title "$title" --body-file "$body"
+          fi
