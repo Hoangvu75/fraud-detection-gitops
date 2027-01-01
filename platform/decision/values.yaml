@@ -1,10 +1,10 @@
 # Another model is one pull request that changes this block. The two limits were
 # chosen for this version only, so change them together with it.
 model:
-  version: 1 # http://mlflow.localhost/#/models/fraud/versions/1
-  file: s3://fraud-mlflow/1/3695f5f1cc2a4dd3af633fc6cd4d34e0/artifacts/model.tar.gz
-  askAbove: 0.0198
-  blockAbove: 0.2771
+  version: 2 # http://mlflow.localhost/#/models/fraud/versions/2
+  file: s3://fraud-mlflow/1/3bc0031a0f494610a5b994880301b7f9/artifacts/model.tar.gz
+  askAbove: 0.0178
+  blockAbove: 0.1764
 
 # Ask one in this many payments above blockAbove at random instead of blocking
 # so the next models get answers there (0 turns this off).
