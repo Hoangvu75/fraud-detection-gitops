@@ -6,11 +6,15 @@ model:
   askAbove: 0.0198
   blockAbove: 0.2771
 
+# Ask one in this many payments above blockAbove at random instead of blocking
+# so the next models get answers there (0 turns this off).
+askOneIn: 20
+
 # Answers when the model or the store does not. It never blocks.
 rule:
   askAboveAmount: 2000000
   askFromPayments: 4 # in one hour, with this one
 
 images:
-  api: ghcr.io/hoangvu75/fraud-detection-api:a8dec5f779d8adf23570b9ac3eae3eb4feddafcf@sha256:71c10eab6223dcffb41eb160be8971078950dd594f2068216c728b4d0f654aa7
+  api: ghcr.io/hoangvu75/fraud-detection-api:f4519461adb1d50ba6fa5fe0612b279586d24b39@sha256:f6f79d4f6bce38270d4ba4e13da4056c42e1aa7f1225e66152a4edf66f773541
   serving: ghcr.io/hoangvu75/fraud-detection-training:ecc4fc44e46ee12b5c6d03d00d92e58d9deccfec@sha256:542e353d63ed5824a16ec1b14bf8501eed07e8fd5690414475f675a326c23c3f
