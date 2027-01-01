@@ -22,11 +22,12 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: simulator
-          image: ghcr.io/hoangvu75/fraud-detection-simulator:4cd481c051b9d46719206ec62d92eededd4314ad@sha256:a845031a6aafdd4d3ee4405681a0d1f8dfdac8b654f0d81bfbab253a94a7425e
+          image: ghcr.io/hoangvu75/fraud-detection-simulator:a8dec5f779d8adf23570b9ac3eae3eb4feddafcf@sha256:350df5c1f9fbe51df49958186f4ccc1bcac9a530a7b3449fd713ed000ef513a3
           env:
             - name: KAFKA
               valueFrom:
                 secretKeyRef: {name: kafka, key: brokers}
+            - {name: API, value: "http://decision.decision.svc"}
             - {name: LIVE_FROM, value: "2026-12-29T23:00:00+07:00"}
           resources:
             requests: {cpu: 20m, memory: 300Mi}

@@ -4,8 +4,8 @@ metadata:
   name: simulator
   namespace: argocd
   annotations:
-    # Needs the Kafka secret
-    argocd.argoproj.io/sync-wave: "5"
+    # Needs the Kafka secret and the decision API
+    argocd.argoproj.io/sync-wave: "6"
 spec:
   project: default
   source:
