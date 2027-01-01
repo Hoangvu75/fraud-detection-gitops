@@ -1,4 +1,4 @@
-{{- $name := printf "fraud-%v" .Values.model.version }}
+{{- $name := include "endpoint" . }}
 # Floci leaves these fields empty, and the controller waits for them forever
 apiVersion: sagemaker.services.k8s.aws/v1alpha1
 kind: Model
