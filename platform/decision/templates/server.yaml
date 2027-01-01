@@ -17,6 +17,7 @@ spec:
       labels: {app.kubernetes.io/name: decision}
     spec:
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -26,6 +27,9 @@ spec:
         - name: decision
           image: {{ .Values.images.api | quote }}
           env:
+            - name: KAFKA
+              valueFrom:
+                secretKeyRef: {name: kafka, key: brokers}
             - {name: MODEL_ENDPOINT, value: {{ printf "fraud-%v" .Values.model.version | quote }}}
             - {name: MODEL_VERSION, value: {{ .Values.model.version | quote }}}
             - {name: ASK_ABOVE, value: {{ .Values.model.askAbove | quote }}}
@@ -44,6 +48,11 @@ spec:
             - {name: AWS_DEFAULT_REGION, value: us-east-1}
           ports:
             - {name: http, containerPort: 8000}
+          lifecycle:
+            preStop:
+              # Endpoints take a moment to drop the pod, so it keeps answering until then
+              sleep:
+                seconds: 5
           startupProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 3
@@ -88,5 +97,28 @@ spec:
     - {name: public, namespace: gateway}
   hostnames: [decision.localhost]
   rules:
-    - backendRefs:
+    # /decide and /confirm are for the simulator, inside the cluster only
+    - matches:
+        - path: {type: Exact, value: /}
+        - path: {type: Exact, value: /try}
+        - path: {type: Exact, value: /recent}
+      backendRefs:
         - {name: decision, port: 80}
+---
+# The Kafka brokers of the decision API. Terraform writes them to Secrets Manager as fraud/kafka.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kafka
+  namespace: decision
+spec:
+  secretStoreRef:
+    name: aws
+    kind: ClusterSecretStore
+  target:
+    name: kafka
+  data:
+    - secretKey: brokers
+      remoteRef:
+        key: fraud/kafka
+        property: brokers
