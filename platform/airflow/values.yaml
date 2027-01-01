@@ -11,7 +11,7 @@ airflow:
     - {name: AWS_REGION, value: us-east-1}
     - {name: AWS_DEFAULT_REGION, value: us-east-1}
     # The steps of the DAG and the training job use this one image
-    - {name: AIRFLOW_VAR_TRAINING_IMAGE, value: "ghcr.io/hoangvu75/fraud-detection-training:08ed8127c9a7d3416d80e152949b0c9517036808@sha256:4d0cd74c2156fe0508c661177bea218dd038b4b56a489332d4c6d7849fcd9ed7"}
+    - {name: AIRFLOW_VAR_TRAINING_IMAGE, value: "ghcr.io/hoangvu75/fraud-detection-training:d1eed30a5bdba75c2f923e285d8f84cd946af516@sha256:d5a38ff1904d0e8d48833a2db464a542c22e042adf29bdef3de57eb0cb53fc38"}
   data:
     metadataSecretName: database
     # LocalExecutor has no broker, but the chart still writes this secret unless a name is set
