@@ -14,6 +14,20 @@ argo-cd:
           hs.message = obj.status.health.message or ""
         end
         return hs
+      # These two are created once and never changed. Floci does not return every field of them, so after
+      # a restart the controller wants to update them, cannot, and reports an error that means nothing
+      resource.customizations.health.sagemaker.services.k8s.aws_Model: |
+        hs = {status = "Progressing", message = "not created yet"}
+        if obj.status ~= nil and obj.status.ackResourceMetadata ~= nil and obj.status.ackResourceMetadata.arn ~= nil then
+          hs = {status = "Healthy", message = ""}
+        end
+        return hs
+      resource.customizations.health.sagemaker.services.k8s.aws_EndpointConfig: |
+        hs = {status = "Progressing", message = "not created yet"}
+        if obj.status ~= nil and obj.status.ackResourceMetadata ~= nil and obj.status.ackResourceMetadata.arn ~= nil then
+          hs = {status = "Healthy", message = ""}
+        end
+        return hs
       # Lets Argo CD wait until a SageMaker endpoint is in service
       resource.customizations.health.sagemaker.services.k8s.aws_Endpoint: |
         hs = {status = "Progressing", message = ""}

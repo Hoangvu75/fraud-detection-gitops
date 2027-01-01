@@ -33,7 +33,8 @@ in `bootstrap/applications/`, wave by wave. Requires kubectl and Helm 3. `kubect
 | <http://architecture.localhost> | The diagrams of the project | No login |
 | <http://airflow.localhost> | DAGs that train the model, and the logs of their tasks | `admin` and the password below |
 | <http://flink.localhost> | The streaming job that counts card payments and writes them to the lake | No login |
-| <http://decision.localhost> | Swipe a card by hand and see how the answer is made | No login |
+| <http://flink-decisions.localhost> | The streaming job that copies decisions and confirmations to the lake | No login |
+| <http://decision.localhost> | Every payment as it is answered, and a form to swipe a card by hand | No login |
 
 ```sh
 kubectl --kubeconfig ~/.kube/fraud --context fraud -n argocd get secret argocd-initial-admin-secret \
@@ -68,8 +69,8 @@ kubectl --kubeconfig ~/.kube/fraud --context fraud -n airflow get secret login \
 | 4 | Architecture | Needs the Gateway |
 | 4 | Airflow | Needs the Gateway and the secrets of RDS and its login |
 | 5 | Streaming | Needs the operator, the Kafka secret, and the Gateway |
-| 5 | Simulator | Needs the Kafka secret |
 | 5 | Decision | Needs the Gateway, the SageMaker controller, and the feature store |
+| 6 | Simulator | Needs the Kafka secret and the decision API |
 
 ## Choose another model
 
