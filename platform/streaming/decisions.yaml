@@ -1,0 +1,79 @@
+# Copies decisions and confirmations from Kafka into the Iceberg lake. Checkpoints and savepoints go
+# to the bucket fraud-flink.
+apiVersion: flink.apache.org/v1beta1
+kind: FlinkDeployment
+metadata:
+  name: decisions
+  namespace: flink
+spec:
+  image: ghcr.io/hoangvu75/fraud-detection-streaming:a8dec5f779d8adf23570b9ac3eae3eb4feddafcf@sha256:add84cde982671b994218c46ba7dc378bd2c353955d577668fd14aae874a2b5b
+  flinkVersion: v2_2
+  serviceAccount: flink
+  flinkConfiguration:
+    taskmanager.numberOfTaskSlots: "1"
+    high-availability.type: kubernetes
+    high-availability.storageDir: s3://fraud-flink/high-availability
+    execution.checkpointing.dir: s3://fraud-flink/checkpoints
+    execution.checkpointing.savepoint-dir: s3://fraud-flink/savepoints
+    s3.endpoint: http://floci:4566
+    s3.path.style.access: "true"
+    # The page has no login, so a visitor must not submit or cancel a job
+    web.submit.enable: "false"
+    web.cancel.enable: "false"
+    # The default factor is 1, which would cap CPU at the request and slow the job
+    kubernetes.jobmanager.cpu.limit-factor: "10"
+    kubernetes.taskmanager.cpu.limit-factor: "10"
+    # This job only copies rows, so it keeps less of the heap as managed memory
+    taskmanager.memory.managed.fraction: "0.1"
+  jobManager:
+    resource:
+      memory: 896m
+      cpu: 0.1
+  taskManager:
+    resource:
+      memory: 1152m
+      cpu: 0.1
+  job:
+    jarURI: local:///opt/flink/usrlib/streaming.jar
+    entryClass: fraud.RunSql
+    args: ["streaming", "lake.sql", "decisions.sql"]
+    parallelism: 1
+    # After a restart it continues from the last checkpoint, instead of reading Kafka from the start
+    # and writing the same rows twice
+    upgradeMode: last-state
+  podTemplate:
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 9999
+        runAsGroup: 9999
+        fsGroup: 9999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: flink-main-container
+          env:
+            - name: KAFKA
+              valueFrom:
+                secretKeyRef: {name: kafka, key: brokers}
+            - {name: WAREHOUSE, value: "s3://fraud-lake/warehouse"}
+            - {name: AWS_ENDPOINT_URL, value: "http://floci:4566"}
+            - {name: AWS_ACCESS_KEY_ID, value: test}
+            - {name: AWS_SECRET_ACCESS_KEY, value: test}
+            - {name: AWS_REGION, value: us-east-1}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+            # Root stays writable: the Flink entrypoint writes the configuration there
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: flink-decisions
+  namespace: flink
+spec:
+  parentRefs:
+    - {name: public, namespace: gateway}
+  hostnames: [flink-decisions.localhost]
+  rules:
+    - backendRefs:
+        - {name: decisions-rest, port: 8081}

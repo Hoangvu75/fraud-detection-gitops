@@ -12,5 +12,5 @@ rule:
   askFromPayments: 4 # in one hour, with this one
 
 images:
-  api: ghcr.io/hoangvu75/fraud-detection-api:ecc4fc44e46ee12b5c6d03d00d92e58d9deccfec@sha256:d2dea4cb0bb0eef54dc3c09537e73edd3b65820d577c1539a5530a9313748afd
+  api: ghcr.io/hoangvu75/fraud-detection-api:a8dec5f779d8adf23570b9ac3eae3eb4feddafcf@sha256:71c10eab6223dcffb41eb160be8971078950dd594f2068216c728b4d0f654aa7
   serving: ghcr.io/hoangvu75/fraud-detection-training:ecc4fc44e46ee12b5c6d03d00d92e58d9deccfec@sha256:542e353d63ed5824a16ec1b14bf8501eed07e8fd5690414475f675a326c23c3f
