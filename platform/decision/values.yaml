@@ -2,8 +2,8 @@
 # chosen for this version only, so change them together with it.
 model:
   version: 1 # http://mlflow.localhost/#/models/fraud/versions/1
-  file: s3://fraud-mlflow/1/3695f5f1cc2a4dd3af633fc6cd4d34e0/artifacts/model.tar.gz
-  askAbove: 0.0198
+  file: s3://fraud-mlflow/213106341556575091/a37da7475bb444f2b99630b922db4d67/artifacts/model.tar.gz
+  askAbove: 0.0172
   blockAbove: 0.2771
 
 # Answers when the model or the store does not. It never blocks.
