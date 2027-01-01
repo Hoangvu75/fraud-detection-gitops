@@ -1,0 +1,13 @@
+# Environment of the pods that the DAG compact starts
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: compact
+  namespace: airflow
+data:
+  WAREHOUSE: "s3://fraud-lake/warehouse"
+  # Floci accepts public test keys inside the pod network.
+  AWS_ENDPOINT_URL: "http://floci:4566"
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_REGION: us-east-1
