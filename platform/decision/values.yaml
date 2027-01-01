@@ -17,4 +17,4 @@ rule:
 
 images:
   api: ghcr.io/hoangvu75/fraud-detection-api:f21ec276502252a1bf642cc619d46c32913004d4@sha256:51e6e935080b5a2209d094968f1eb533f8579fda37acda9b2bf653af5044f9d6
-  serving: ghcr.io/hoangvu75/fraud-detection-training:f21ec276502252a1bf642cc619d46c32913004d4@sha256:386b452e95be1a27a638fa917093241bb3732deb17b2ef36a0182af7594277ca
+  serving: ghcr.io/hoangvu75/fraud-detection-training:ade030e3754031194b93a7f7070aea8aeb7c0bfa@sha256:92d10a7fd75696dfec6bf0df1a73199ad2da894de416ce2e1b73f809c6832e03
