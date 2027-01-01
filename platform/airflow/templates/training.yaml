@@ -1,0 +1,20 @@
+# Environment of the pods that the nightly training DAG starts
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: training
+  namespace: airflow
+data:
+  # Pods reach the emulator at this name, with its public test keys
+  AWS_ENDPOINT_URL: "http://floci:4566"
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
+  # The Iceberg library does not read the address above
+  PYICEBERG_CATALOG__FRAUD__S3__ENDPOINT: "http://floci:4566"
+  MLFLOW_TRACKING_URI: "http://mlflow.mlflow.svc"
+  FEAST_USAGE: "False"
+  HOME: /tmp
+  # MLflow looks for a git program that the image does not have
+  GIT_PYTHON_REFRESH: quiet
