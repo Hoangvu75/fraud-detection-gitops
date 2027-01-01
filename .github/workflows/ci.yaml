@@ -3,7 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # A PR opened with GITHUB_TOKEN does not trigger CI, but checks on the pushed commit appear on the PR.
+    branches: [main, model/next]
 
 permissions:
   contents: read

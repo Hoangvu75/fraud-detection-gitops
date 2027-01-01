@@ -22,6 +22,9 @@ The script installs only what Argo CD itself needs, then Argo CD takes over and 
 in `bootstrap/applications/`, wave by wave. Requires kubectl and Helm 3. `kubectl` uses
 `~/.kube/fraud`.
 
+After `./bootstrap/up.sh`, run `source ../fraud-detection-terraform/floci/env.sh` and then
+`./bootstrap/gitops-key.sh` to register Airflow's deploy key and store it in Floci.
+
 ## Pages
 
 | Page | What it shows | How to log in |
@@ -74,7 +77,12 @@ kubectl --kubeconfig ~/.kube/fraud --context fraud -n airflow get secret login \
 
 ## Choose another model
 
-Edit `model` in `platform/decision/values.yaml`, then merge. Argo CD makes the new endpoint and moves the API to it.
+When nightly training finds a better model, Airflow's `propose` step pushes the new model version
+to the `model/next` branch.
+A GitHub Action opens or updates a pull request to `main` for a person to review and merge.
+
+To choose a model by hand, edit `model` in `platform/decision/values.yaml`.
+After the merge, Argo CD makes the new endpoint and moves the API to it.
 
 ## Change something
 
