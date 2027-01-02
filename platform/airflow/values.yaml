@@ -64,7 +64,8 @@ airflow:
   scheduler:
     resources:
       requests: {cpu: 50m, memory: 256Mi}
-      limits: {memory: 1500Mi}
+      # After a day off all nightly DAGs start together; 1500Mi was not enough for that
+      limits: {memory: 2500Mi}
     startupProbe:
       failureThreshold: 18
   dagProcessor:
