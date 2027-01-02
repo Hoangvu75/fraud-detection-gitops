@@ -30,10 +30,16 @@ spec:
             - name: KAFKA
               valueFrom:
                 secretKeyRef: {name: kafka, key: brokers}
-            - {name: MODEL_ENDPOINT, value: {{ include "endpoint" . | quote }}}
+            - {name: MODEL_ENDPOINT, value: {{ include "endpoint" (dict "Values" .Values "version" .Values.model.version) | quote }}}
             - {name: MODEL_VERSION, value: {{ .Values.model.version | quote }}}
             - {name: ASK_ABOVE, value: {{ .Values.model.askAbove | quote }}}
             - {name: BLOCK_ABOVE, value: {{ .Values.model.blockAbove | quote }}}
+{{- if include "shadow.on" . }}
+            - {name: SHADOW_ENDPOINT, value: {{ include "endpoint" (dict "Values" .Values "version" .Values.shadow.version) | quote }}}
+            - {name: SHADOW_VERSION, value: {{ .Values.shadow.version | quote }}}
+            - {name: SHADOW_ASK_ABOVE, value: {{ .Values.shadow.askAbove | quote }}}
+            - {name: SHADOW_BLOCK_ABOVE, value: {{ .Values.shadow.blockAbove | quote }}}
+{{- end }}
             - {name: ASK_ONE_IN, value: {{ .Values.askOneIn | quote }}}
             # Helm prints a large integer as 2e+06 unless it is formatted
             - {name: RULE_AMOUNT, value: {{ printf "%.0f" (.Values.rule.askAboveAmount | float64) | quote }}}

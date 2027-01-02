@@ -1,4 +1,8 @@
-{{- $name := include "endpoint" . }}
+{{/*
+Same three resources for the running model and, when it is on, for the shadow.
+*/}}
+{{- define "decision.sagemaker" -}}
+{{- $name := include "endpoint" (dict "Values" .root.Values "version" .version) }}
 # Floci leaves these fields empty, and the controller waits for them forever
 apiVersion: sagemaker.services.k8s.aws/v1alpha1
 kind: Model
@@ -10,8 +14,8 @@ spec:
   executionRoleARN: arn:aws:iam::000000000000:role/fraud-training
   enableNetworkIsolation: false
   primaryContainer:
-    image: {{ .Values.images.serving | quote }}
-    modelDataURL: {{ .Values.model.file | quote }}
+    image: {{ .root.Values.images.serving | quote }}
+    modelDataURL: {{ .file | quote }}
     mode: SingleModel
 ---
 apiVersion: sagemaker.services.k8s.aws/v1alpha1
@@ -38,3 +42,9 @@ metadata:
 spec:
   endpointName: {{ $name }}
   endpointConfigName: {{ $name }}
+{{- end }}
+{{- include "decision.sagemaker" (dict "root" . "version" .Values.model.version "file" .Values.model.file) }}
+{{- if include "shadow.on" . }}
+---
+{{ include "decision.sagemaker" (dict "root" . "version" .Values.shadow.version "file" .Values.shadow.file) }}
+{{- end }}
