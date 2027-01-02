@@ -6,6 +6,14 @@ model:
   askAbove: 0.0178
   blockAbove: 0.1764
 
+# A model on trial. It scores the same payments after the customer has got the answer, and nobody
+# acts on it. Remove the block to end the trial. Once `model` has the same version it does nothing.
+shadow:
+  version: 3 # http://mlflow.localhost/#/models/fraud/versions/3
+  file: s3://fraud-mlflow/1/ce846372dff744f193aa0385d98177c7/artifacts/model.tar.gz
+  askAbove: 0.0178
+  blockAbove: 0.2099
+
 # Ask one in this many payments above blockAbove at random instead of blocking
 # so the next models get answers there (0 turns this off).
 askOneIn: 20
@@ -16,5 +24,5 @@ rule:
   askFromPayments: 4 # in one hour, with this one
 
 images:
-  api: ghcr.io/hoangvu75/fraud-detection-api:f21ec276502252a1bf642cc619d46c32913004d4@sha256:51e6e935080b5a2209d094968f1eb533f8579fda37acda9b2bf653af5044f9d6
+  api: ghcr.io/hoangvu75/fraud-detection-api:eed88c8be147dce0a2c3c174ec7951a41e5017a8@sha256:dc3182320371e06cef7c7872942c6ac8748970ff24bcbd937b47a9adf5a4914e
   serving: ghcr.io/hoangvu75/fraud-detection-training:ade030e3754031194b93a7f7070aea8aeb7c0bfa@sha256:92d10a7fd75696dfec6bf0df1a73199ad2da894de416ce2e1b73f809c6832e03
