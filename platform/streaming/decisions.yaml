@@ -6,7 +6,7 @@ metadata:
   name: decisions
   namespace: flink
 spec:
-  image: ghcr.io/hoangvu75/fraud-detection-streaming:f21ec276502252a1bf642cc619d46c32913004d4@sha256:39b669213fa59a190d85f631ae1aecbb9fa64fa140aa10a8bc734a589d785732
+  image: ghcr.io/hoangvu75/fraud-detection-streaming:eed88c8be147dce0a2c3c174ec7951a41e5017a8@sha256:bef25af3331b8351b0eff1ba4cf24dd0c7b79557ba10edc917811b48ed31b718
   flinkVersion: v2_2
   serviceAccount: flink
   flinkConfiguration:
